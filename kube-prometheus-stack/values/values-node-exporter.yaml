@@ -2,6 +2,11 @@
 prometheus-node-exporter:
   enabled: true
 
+  # 使用label 和 nodeSelector 限制只有 K3s Agent Nodes 部署 Node Exporter， label : `monitoring-node-exporter=true`
+  nodeSelector:
+    kubernetes.io/os: linux
+    monitoring-node-exporter: "true"
+
   prometheus:
     monitor:
       enabled: true
