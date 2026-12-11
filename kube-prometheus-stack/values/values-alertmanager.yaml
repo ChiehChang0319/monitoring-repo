@@ -1,0 +1,2 @@
+# Alertmanager：負責根據告警 Label 判斷嚴重程度，路由 Route 到指定 Receiver，Receiver 定義發送通知的管道方式
+# 先使用 Grafana Alerting 進行告警通知發送

@@ -1,0 +1,23 @@
+# Grafana：負責 Dashboard、Grafana-managed Alert Rules 及通知管理
+# Grafana Dashboard：不使用 Kustomize configMapGenerator，也不啟用 Grafana Sidecar Dashboard Provisioning (Grafana Web UI 手動導入開源模板)
+grafana:
+  enabled: true
+
+  replicas: 1
+
+  sidecar:
+    dashboards:
+      enabled: false
+
+  defaultDashboardsEnabled: true
+
+  #admin:
+  #  existingSecret: grafana-admin
+  #  userKey: admin-user
+  #  passwordKey: admin-password
+
+  # Grafana UI manages:
+  # - Grafana-managed Alert Rules
+  # - Contact Points
+  # - Notification Policies
+  # - Notification Templates

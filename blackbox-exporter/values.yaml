@@ -1,0 +1,76 @@
+releaseLabel: true
+
+replicas: 1
+
+config:
+  modules:
+
+    http_2xx:
+      prober: http
+      timeout: 5s
+
+      http:
+        method: GET
+        preferred_ip_protocol: ip4
+        follow_redirects: true
+
+    http_post_2xx:
+      prober: http
+      timeout: 5s
+
+      http:
+        method: POST
+        preferred_ip_protocol: ip4
+
+    tcp_connect:
+      prober: tcp
+      timeout: 5s
+
+    icmp:
+      prober: icmp
+      timeout: 5s
+
+securityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - NET_RAW
+
+service:
+  type: ClusterIP
+  port: 9115
+
+serviceMonitor:
+  enabled: true
+
+  defaults:
+    interval: 30s
+    scrapeTimeout: 10s
+
+    labels:
+      release: kube-prometheus-stack
+
+  targets:
+
+    - name: google
+      url: https://www.google.com
+
+    - name: github
+      url: https://github.com
+
+    - name: grafana
+      url: https://grafana.com
+
+    - name: internal-fastapi
+      url: http://python-fastapi.apps.svc.cluster.local/health
+
+    - name: google-dns
+      url: 8.8.8.8:53
+      module: tcp_connect

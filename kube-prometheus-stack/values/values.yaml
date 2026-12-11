@@ -1,0 +1,22 @@
+# 全域設定
+fullnameOverride: kube-prometheus-stack
+
+# kube-prometheus-stack helm values 拆分成各組件 helm values
+
+defaultRules:
+  create: true
+
+prometheus:
+  enabled: true
+
+grafana:
+  enabled: true
+
+alertmanager:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: true
+
+kube-state-metrics:
+  enabled: true

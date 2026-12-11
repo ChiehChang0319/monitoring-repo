@@ -1,0 +1,29 @@
+# 使用 K3s 內建 Local Path Provisioner，storageclass (local-path) 動態建立 PVC/PV
+# Prometheus Storage
+prometheus:
+  prometheusSpec:
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+
+          accessModes:
+            - ReadWriteOnce
+
+          resources:
+            requests:
+              storage: 20Gi
+
+
+# Grafana Storage
+grafana:
+  persistence:
+    enabled: true
+    type: pvc
+
+    storageClassName: local-path
+
+    accessModes:
+      - ReadWriteOnce
+
+    size: 10Gi

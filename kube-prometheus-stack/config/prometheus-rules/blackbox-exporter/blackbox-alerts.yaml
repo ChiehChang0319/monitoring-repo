@@ -1,0 +1,56 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: custom-blackbox-alerts
+  namespace: monitoring
+
+  labels:
+    release: kube-prometheus-stack
+
+spec:
+  groups:
+    - name: custom-blackbox-alerts
+      rules:
+
+        # Endpoint Down
+        - alert: BlackboxProbeFailed
+          expr: probe_success == 0
+
+          for: 2m
+
+          labels:
+            severity: critical
+
+          annotations:
+            summary: "Endpoint is down: {{ $labels.instance }}"
+            description: "Blackbox probe has failed for more than 2 minutes."
+
+        # High Response Time
+        - alert: BlackboxHighResponseTime
+          expr: probe_duration_seconds > 3
+
+          for: 5m
+
+          labels:
+            severity: warning
+
+          annotations:
+            summary: "High response time: {{ $labels.instance }}"
+            description: "Endpoint response time has exceeded 3 seconds."
+
+        # SSL Certificate Expiration
+        - alert: BlackboxSSLCertificateExpiringSoon
+          expr: |
+            (
+              probe_ssl_earliest_cert_expiry - time()
+            ) < 604800
+
+          for: 10m
+
+          labels:
+            severity: warning
+
+          annotations:
+            summary: "SSL certificate expiring soon: {{ $labels.instance }}"
+            description: "SSL certificate expires in less than 7 days."

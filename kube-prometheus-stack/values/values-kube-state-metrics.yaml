@@ -1,0 +1,3 @@
+# kube-state-metrics：收集 Kubernetes Object 狀態
+kube-state-metrics:
+  enabled: true
