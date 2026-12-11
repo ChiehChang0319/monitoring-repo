@@ -1,37 +1,62 @@
 # ArgoCD GitOps on Ministack AWS EKS 項目
 
 ## 一、項目簡介
-### 使用 `kube-prometheus-stack` 在上一個 ArgoCD GitOps on Ministack AWS EKS 項目的基礎上，部署搭建監控系統 Prometheus + Grafana 
+### 使用 `kube-prometheus-stack`，部署搭建監控系統 Prometheus + Grafana 
 
-這裡採用 "**多 Repo 模式架構**" 進行管理，將 `kube-prometheus-stack` 監控服務的 helm values 等，日常業務調整修改的配置抽離出來獨立一個 Manifest Repo，給負責該業務運維人員進行配置修改和業務調整，ArgoCD GitOps Control Plane 等核心配置統一放在 ArgoCD Config Repo 給 infra 基礎設施運維同仁管理
+在上一個 ArgoCD GitOps on Ministack AWS EKS 項目的基礎上
+
+> 這裡採用 "**多 Repo 模式架構**" 進行管理，將 `kube-prometheus-stack` 監控服務的 helm values 等，日常業務調整修改的配置抽離出來獨立一個 Manifest Repo，給負責該業務運維人員進行配置修改和業務調整，ArgoCD GitOps Control Plane 等核心配置統一放在 ArgoCD Config Repo 給 infra 基礎設施運維同仁管理
 
 ### 項目知識點
-1. **Ministack模擬 AWS EKS (K3s Server Container)**： MiniStack 是 AWS API Emulator，自從老牌 LocalStack 收費後，開源社區發行的免費開源 AWS模擬器，而 k3s Server 是由 MiniStack 動態建立的獨立 Docker Sidecar Container，**MiniStack 透過 Docker Socket 操作 Docker Host，建立及管理 k3s Server Container，藉此模擬 AWS EKS 的 Kubernetes Cluster**
 
-2. **K3s Agent Node**：因為 Ministack模擬 AWS EKS 只有動態建立 K3s Server，所以需要使用另外 docker compose 啟動兩個容器，`k3s-agent-1` 和 `k3s-agent-2`，再通過使用 K3s Server 的 Node Token 驗證加入到 K3s 集群，"**Ministack模擬 AWS EKS (K3s Server Container)**"
-- 補充 1 : **Mount Propagation 模式**需要修改成 `shared`，Container 裡面的 Root Mount 是 `private`，而 Node Exporter 要求 `HostToContainer（rshared or rslave）`，就可能發生報錯 `path "/" is mounted on "/" but it is not a shared or slave mount`
+**1. Ministack模擬 AWS EKS (K3s Server Container)**：<br> MiniStack 是 AWS API Emulator，自從老牌 LocalStack 收費後，開源社區發行的免費開源 AWS模擬器，而 k3s Server 是由 MiniStack 動態建立的獨立 Docker Sidecar Container，**MiniStack 透過 Docker Socket 操作 Docker Host，建立及管理 k3s Server Container，藉此模擬 AWS EKS 的 Kubernetes Cluster**
+<br>
+<br>
 
-- 補充 2 : **K3s Server 是由 MiniStack 動態建立的獨立 Docker Sidecar Container**，不像 K3s Agent Node 是自定義 docker compose 建立，**這裡不深入研究探討如何將 MiniStack 動態建立的獨立 Docker Sidecar Container 的 Mount Propagation 模式修改成`shared`** (後面有機會再研究)
+**2. K3s Agent Node**：<br>
+因為 Ministack模擬 AWS EKS 只有動態建立 K3s Server，所以需要使用另外 docker compose 啟動兩個容器，`k3s-agent-1` 和 `k3s-agent-2`，再通過使用 K3s Server 的 Node Token 驗證加入到 K3s 集群，"**Ministack模擬 AWS EKS (K3s Server Container)**"
 
-3. **K3s CSI Driver**：K3s 內建 Rancher 的 Local Path Provisioner (`rancher.io/local-path`)，StorageClass：`local-path`，**Kubernetes 將動態 PV 建立工作交給 Local Path Provisioner Controller，主要是在 K3s Node 的 Linux 檔案系統建立目錄，再把目錄提供給 Pod 使用，StorageClass `local-path` 的 volumeBindingMode: WaitForFirstConsumer，讓 Scheduler 先決定 Pod 要在哪一個 Node 執行，再讓 Provisioner 在正確的 Node 建立 Volume**
+- 補充 1 : <br>
+**Mount Propagation 模式**需要修改成 `shared`，Container 裡面的 Root Mount 是 `private`，而 Node Exporter 要求 `HostToContainer（rshared or rslave）`，就可能發生報錯 `path "/" is mounted on "/" but it is not a shared or slave mount`
+<br>
+<br>
+- 補充 2 : <br>
+**K3s Server 是由 MiniStack 動態建立的獨立 Docker Sidecar Container**，不像 K3s Agent Node 是自定義 docker compose 建立，**這裡不深入研究探討如何將 MiniStack 動態建立的獨立 Docker Sidecar Container 的 Mount Propagation 模式修改成`shared`** (後面有機會再研究)
+<br>
+<br>
 
-4. **ArgoCD**：運行在Kubernetes 集群的 GitOps 持續部署(CD，Continuous Deployment)工具，**這邊使用 ArgoCD + GitHub Repository 來實踐GitOps，用 GitHub Repository 作為 "單一可信任資料來源(Single Source of Truth)" 進行管理和 DevOps 自動化部署工作流**
+**3. K3s CSI Driver**：<br>
+K3s 內建 Rancher 的 Local Path Provisioner (`rancher.io/local-path`)，StorageClass：`local-path`，**Kubernetes 將動態 PV 建立工作交給 Local Path Provisioner Controller，主要是在 K3s Node 的 Linux 檔案系統建立目錄，再把目錄提供給 Pod 使用，StorageClass `local-path` 的 volumeBindingMode: WaitForFirstConsumer，讓 Scheduler 先決定 Pod 要在哪一個 Node 執行，再讓 Provisioner 在正確的 Node 建立 Volume**
+<br>
+<br>
+**4. ArgoCD**：<br>
+運行在Kubernetes 集群的 GitOps 持續部署(CD，Continuous Deployment)工具，**這邊使用 ArgoCD + GitHub Repository 來實踐GitOps，用 GitHub Repository 作為 "單一可信任資料來源(Single Source of Truth)" 進行管理和 DevOps 自動化部署工作流**
+<br>
+<br>
+**5. ArgoCD Multi-Source模式**：<br>
+將 Source 1：Helm Chart Repository 和 Source 2：Helm Values Repository 等不同 Repository 的資料組合起來，產生 Kubernetes Manifests，最後透過 Sync 部署至 Kubernetes Cluster
+<br>
+<br>
+**6. 多 Repo 架構**：
 
-5. **ArgoCD Multi-Source模式**：將 Source 1：Helm Chart Repository 和 Source 2：Helm Values Repository 等不同 Repository 的資料組合起來，產生 Kubernetes Manifests，最後透過 Sync 部署至 Kubernetes Cluster
-
-6. **多 Repo 架構**：
 - Repo A：`argocd-config` — 中央管理層 GitOps Control Plane，Application / ApplicationSet 負責聲明部署什麼、部署到哪裡、使用哪個版本，AppProject 負責管理權限範圍。
+
 - Repo B、C、D...：各微服務 Repository — 各團隊負責應用服務、代碼、Dockerfile、Kubernetes Manifests，以及鏡像image版本等。
 
-7. **Grafana Dashboard 配置**： 考慮到讓業務運維人員可以自行調整，簡化架構，不使用 `Kustomize configMapGenerator`，也不啟用 `Grafana Sidecar Dashboard Provisioning`，可自行 Grafana Web UI 手動導入開源模板，在Grafana Labs 搜索開源的 Dashboard ID
+<br>
+
+**7. Grafana Dashboard 配置**： <br>
+考慮到讓業務運維人員可以自行調整，簡化架構，不使用 `Kustomize configMapGenerator`，也不啟用 `Grafana Sidecar Dashboard Provisioning`，可自行 Grafana Web UI 手動導入開源模板，在Grafana Labs 搜索開源的 Dashboard ID
+
+<br>
 
 > **項目之間的關係**  
 > 1. **GitHub Workflow 項目的 python-fastapi 鏡像。用來模擬報錯，測試告警通知**   
-> - GitHub Workflow 項目的持續交付 (CI，Continuous Delivery)，GitHub Action Pipeline 代碼自動化測試、集成打包docker image鏡像推送到 GHCR (GitHub Container Registry) 免費鏡像倉庫，這邊使用 GHCR 鏡像源的 python-fastapi  
-> - **新鏡像（多增加支持 amd64,arm64 架構）**：ghcr.io/jerrychang-workspace/githubworkflow/python-fastapi:sha-66fa700   
-> - **舊鏡像（只支持 x64 架構）**：ghcr.io/jerrychang-workspace/githubworkflow/python-fastapi:sha-b19b882
+>> - GitHub Workflow 項目的持續交付 (CI，Continuous Delivery)，GitHub Action Pipeline 代碼自動化測試、集成打包docker image鏡像推送到 GHCR (GitHub Container Registry) 免費鏡像倉庫，這邊使用 GHCR 鏡像源的 python-fastapi  
+>> - **新鏡像（多增加支持 amd64,arm64 架構）**：ghcr.io/jerrychang-workspace/githubworkflow/python-fastapi:sha-66fa700   
+>> - **舊鏡像（只支持 x64 架構）**：ghcr.io/jerrychang-workspace/githubworkflow/python-fastapi:sha-b19b882
 > 2. **ministack-gitops-argocd 項目的 ArgoCD App of Apps 架構**
-> - `monitoring-repo` 建立在上一個 **ArgoCD GitOps on Ministack AWS EKS 項目的基礎上**
+>> - `monitoring-repo` 建立在上一個 **ArgoCD GitOps on Ministack AWS EKS 項目的基礎上**
 
 
 ## 二、項目背景
@@ -190,7 +215,7 @@ DashBoard ID : 14928
 
 
 
-#### 設置 Alert Rules (這邊用 `kube-state-metrics`收集 Kubernetes Object 狀態的 metric指標數據，當設置觸發條件 ``)
+#### 設置 Alert Rules ( 這邊用 `kube-state-metrics`收集 Kubernetes Object 狀態的 metric指標數據，設置告警等觸發條件 )
 
 ![alt text](docs/images/alert-rules.webp)
 
