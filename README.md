@@ -20,6 +20,7 @@
 **Mount Propagation 模式**需要修改成 `shared`，Container 裡面的 Root Mount 是 `private`，而 Node Exporter 要求 `HostToContainer（rshared or rslave）`，就可能發生報錯 `path "/" is mounted on "/" but it is not a shared or slave mount`
 <br>
 <br>
+
 - 補充 2 : <br>
 **K3s Server 是由 MiniStack 動態建立的獨立 Docker Sidecar Container**，不像 K3s Agent Node 是自定義 docker compose 建立，**這裡不深入研究探討如何將 MiniStack 動態建立的獨立 Docker Sidecar Container 的 Mount Propagation 模式修改成`shared`** (後面有機會再研究)
 <br>
